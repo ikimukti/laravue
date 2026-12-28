@@ -1,3 +1,9 @@
+> **Fork note (ikimukti, audit 2026-12-28):** This is a public fork of
+> [tuandm/laravue](https://github.com/tuandm/laravue) under its upstream MIT license.
+> The stack (Laravel 7, Vue 2, PHP 7.2) is end-of-life — treat this fork as
+> reference/audit material, do not deploy as-is. See `AGENTS.md`, `SECURITY.md`,
+> and the audit issues in this repository. The original upstream README follows.
+
 <p align="center">
   <img width="320" src="https://cp5.sgp1.cdn.digitaloceanspaces.com/zoro/laravue-cdn/laravue-logo-line.png">
 </p>

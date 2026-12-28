@@ -22,3 +22,8 @@ yarn-error.log
 /public/*.js.map
 .idea
 .DS_Store
+
+# Audit Pak Dhe 2026-12-28: jangan commit env berisi secret
+.env.*
+!.env.example
+docker/docker.env
