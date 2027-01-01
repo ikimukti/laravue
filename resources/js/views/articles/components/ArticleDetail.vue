@@ -292,7 +292,7 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
-@import "~@/styles/mixin.scss";
+@import "@/styles/mixin.scss";
 .createPost-container {
   position: relative;
   .createPost-main-container {

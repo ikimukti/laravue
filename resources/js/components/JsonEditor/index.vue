@@ -5,7 +5,10 @@
 </template>
 
 <script>
-require('script-loader!jsonlint');
+import jsonlint from 'jsonlint';
+
+// codemirror json-lint membaca global `jsonlint` (dulu script-loader)
+window.jsonlint = jsonlint;
 import CodeMirror from 'codemirror';
 import 'codemirror/addon/lint/lint.css';
 import 'codemirror/lib/codemirror.css';
@@ -59,14 +62,14 @@ export default {
   height: 100%;
   position: relative;
 }
-.json-editor >>> .CodeMirror {
+.json-editor ::v-deep .CodeMirror {
   height: auto;
   min-height: 300px;
 }
-.json-editor >>> .CodeMirror-scroll{
+.json-editor ::v-deep .CodeMirror-scroll{
   min-height: 300px;
 }
-.json-editor >>> .cm-s-rubyblue span.cm-string {
+.json-editor ::v-deep .cm-s-rubyblue span.cm-string {
   color: #F08047;
 }
 </style>

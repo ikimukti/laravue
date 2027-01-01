@@ -21,7 +21,7 @@
 import { mapGetters } from 'vuex';
 import SidebarItem from './SidebarItem';
 import Logo from './Logo';
-import variables from '@/styles/variables.scss';
+import variables from '@/styles/variables.js';
 
 export default {
   components: { SidebarItem, Logo },

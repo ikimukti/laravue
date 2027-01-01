@@ -1,11 +1,10 @@
-import variables from '@/styles/element-variables.scss';
 
 export default {
   /**
    * @type {String}
    */
   title: 'Laravel Vue Admin',
-  theme: variables.theme,
+  theme: '#1890ff', // $--color-primary di styles/element-variables.scss
 
   /**
    * @type {boolean} true | false

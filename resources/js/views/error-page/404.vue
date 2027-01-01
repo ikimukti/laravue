@@ -28,8 +28,8 @@
 </template>
 
 <script>
-const icon404 = require('@/assets/404_images/404.png').default;
-const icon404Cloud = require('@/assets/404_images/404_cloud.png').default;
+import icon404 from '@/assets/404_images/404.png';
+import icon404Cloud from '@/assets/404_images/404_cloud.png';
 export default {
   name: 'Page404',
   data() {

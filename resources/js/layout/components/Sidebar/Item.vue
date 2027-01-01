@@ -17,13 +17,13 @@ export default {
     const vnodes = [];
 
     if (icon && icon.startsWith('el-')) {
-      vnodes.push(<i class={icon} />);
+      vnodes.push(h('i', { class: icon }));
     } else {
-      vnodes.push(<svg-icon icon-class={icon}/>);
+      vnodes.push(h('svg-icon', { props: { iconClass: icon } }));
     }
 
     if (title) {
-      vnodes.push(<span slot='title'>{(title)}</span>);
+      vnodes.push(h('span', { slot: 'title' }, [title]));
     }
     return vnodes;
   },

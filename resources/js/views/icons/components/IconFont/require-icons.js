@@ -1,10 +1,3 @@
-const req = require.context('@/icons/svg', false, /\.svg$/);
-const requireAll = requireContext => requireContext.keys();
+import { iconNames } from '@/icons';
 
-const re = /\.\/(.*)\.svg/;
-
-const icons = requireAll(req).map(i => {
-  return i.match(re)[1];
-});
-
-export default icons;
+export default iconNames;

@@ -21,8 +21,8 @@ pipeline Woodpecker smoke (`.woodpecker.yaml`).
 
 - Backend: `composer install`, salin `.env.example` ke `.env`, `php artisan key:generate`,
   `php artisan migrate --seed`, `php artisan serve`.
-- Frontend: `npm install`, `npm run dev` / `npm run production`.
-- Test: `vendor/bin/phpunit` (baru 2 test contoh), lint frontend via eslint config repo.
+- Frontend (Vite 7 + Vue 2.7 sejak tahap 6): `npm install`, `npm run dev` / `npm run build`.
+- Test: `vendor/bin/phpunit` (baru 2 test contoh), frontend tanpa eslint sejak tahap 6.
 
 ## Issue
 
