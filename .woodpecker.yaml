@@ -1,12 +1,35 @@
+# CI Woodpecker ci.dijoki.in — GitHub Actions mati (kebijakan pemilik).
+# Gate nyata (issue CI audit): sintaks PHP + composer validate +
+# phpunit feature/unit di SQLite :memory:. Bukan smoke echo.
+when:
+  - event: [push, pull_request]
+
 steps:
   - name: smoke
-    image: alpine:3.24
+    image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     commands:
-      - echo "local CI smoke ok"
-      - test -f composer.json && test -f LICENSE && test -f AGENTS.md
+      - test -f composer.json && test -f composer.lock && test -f LICENSE && test -f AGENTS.md
       - test ! -f .env
+      - test ! -d .github/workflows
+      - test ! -f .gitlab-ci.yml && test ! -f yarn.lock && test -f package-lock.json
   - name: php-lint
     image: php:8.2-alpine
     commands:
       - find app config routes database tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
       - echo "php -l ok"
+  - name: phpunit
+    image: php:8.2-alpine
+    environment:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    commands:
+      - apk add --no-cache unzip curl
+      - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+      - composer validate --no-check-publish
+      - cp .env.example .env
+      - mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs bootstrap/cache
+      - composer install --no-interaction --prefer-dist --no-progress
+      - php artisan key:generate --force
+      - vendor/bin/phpunit

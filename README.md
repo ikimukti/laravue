@@ -1,8 +1,11 @@
-> **Fork note (ikimukti, audit 2026-12-28):** This is a public fork of
-> [tuandm/laravue](https://github.com/tuandm/laravue) under its upstream MIT license.
-> The stack (Laravel 7, Vue 2, PHP 7.2) is end-of-life — treat this fork as
-> reference/audit material, do not deploy as-is. See `AGENTS.md`, `SECURITY.md`,
-> and the audit issues in this repository. The original upstream README follows.
+> **Fork note (ikimukti, diperbarui 2027-01-02):** Fork publik dari
+> [tuandm/laravue](https://github.com/tuandm/laravue) dengan lisensi MIT upstream.
+> Fork ini sudah divergen nyata dari upstream: backend di-upgrade bertahap
+> ke Laravel 12 + PHP ^8.2 (keputusan pemilik 2026-12-31), frontend Vite 7 +
+> Vue 2.7, perbaikan keamanan audit, dan CI Woodpecker (php-lint + phpunit).
+> Sinkronisasi berkala ke upstream vs arsip referensi tetap keputusan
+> pemilik (issue #9); jangan deploy apa adanya tanpa meninjau issue audit.
+> Lihat `AGENTS.md` dan `SECURITY.md`. README upstream asli di bawah.
 
 <p align="center">
   <img width="320" src="https://cp5.sgp1.cdn.digitaloceanspaces.com/zoro/laravue-cdn/laravue-logo-line.png">
