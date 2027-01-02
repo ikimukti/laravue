@@ -30,7 +30,9 @@ class UserResource extends JsonResource
                 },
                 $this->getAllPermissions()->toArray()
             ),
-            'avatar' => 'https://i.pravatar.cc',
+            // Tanpa layanan eksternal (#16): avatar lokal bila ada, else null;
+            // UI menampilkan inisial dari nama.
+            'avatar' => $this->avatar ?? null,
         ];
     }
 }

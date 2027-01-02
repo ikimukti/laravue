@@ -39,7 +39,7 @@ class RoleController extends BaseController
      */
     public function store(Request $request)
     {
-        //
+        return response()->json(['error' => 'Not implemented'], 501);
     }
 
     /**
@@ -50,7 +50,7 @@ class RoleController extends BaseController
      */
     public function show(Role $role)
     {
-        //
+        return response()->json(['error' => 'Not implemented'], 501);
     }
 
     /**
@@ -81,7 +81,7 @@ class RoleController extends BaseController
      */
     public function destroy($id)
     {
-        //
+        return response()->json(['error' => 'Not implemented'], 501);
     }
 
     /**

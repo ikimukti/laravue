@@ -37,7 +37,7 @@ class PermissionController extends BaseController
      */
     public function store(Request $request)
     {
-        //
+        return response()->json(['error' => 'Not implemented'], 501);
     }
 
     /**
@@ -48,7 +48,7 @@ class PermissionController extends BaseController
      */
     public function show($id)
     {
-        //
+        return response()->json(['error' => 'Not implemented'], 501);
     }
 
     /**
@@ -60,7 +60,7 @@ class PermissionController extends BaseController
      */
     public function update(Request $request, $id)
     {
-        //
+        return response()->json(['error' => 'Not implemented'], 501);
     }
 
     /**
@@ -71,6 +71,6 @@ class PermissionController extends BaseController
      */
     public function destroy($id)
     {
-        //
+        return response()->json(['error' => 'Not implemented'], 501);
     }
 }

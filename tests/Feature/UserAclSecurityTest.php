@@ -90,4 +90,38 @@ class UserAclSecurityTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $victim->id]);
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
+
+    public function test_pencarian_user_keyword_nama_atau_email(): void
+    {
+        $admin = $this->makeUser('admin@example.test', Acl::ROLE_ADMIN);
+        $this->makeUser('budi@example.test', Acl::ROLE_USER);
+        // nama sama untuk semua fixture; bedakan lewat email di bawah.
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/users?keyword=budi@example')
+            ->assertOk()
+            ->assertJsonFragment(['email' => 'budi@example.test']);
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/users?keyword=Pengguna')
+            ->assertOk()
+            ->assertJsonFragment(['email' => 'budi@example.test']);
+    }
+
+    public function test_endpoint_resource_kosong_tidak_200_null(): void
+    {
+        $admin = $this->makeUser('admin2@example.test', Acl::ROLE_ADMIN);
+        $this->actingAs($admin, 'sanctum')->postJson('/api/roles', [])
+            ->assertStatus(405);
+        $this->actingAs($admin, 'sanctum')->postJson('/api/permissions', [])
+            ->assertStatus(405);
+        $this->actingAs($admin, 'sanctum')->getJson('/api/permissions/1')
+            ->assertStatus(405);
+    }
+
+    public function test_avatar_tanpa_layanan_eksternal(): void
+    {
+        $admin = $this->makeUser('admin3@example.test', Acl::ROLE_ADMIN);
+        $response = $this->actingAs($admin, 'sanctum')->getJson('/api/users')->assertOk();
+        $this->assertStringNotContainsString('pravatar', $response->getContent());
+        $this->assertStringNotContainsString('via.placeholder', $response->getContent());
+    }
 }

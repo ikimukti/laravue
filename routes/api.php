@@ -30,9 +30,9 @@ Route::namespace('Api')->group(function() {
         });
 
         // Api resource routes
-        Route::apiResource('roles', 'RoleController')->middleware('permission:' . Acl::PERMISSION_PERMISSION_MANAGE);
+        Route::apiResource('roles', 'RoleController')->only(['index', 'update'])->middleware('permission:' . Acl::PERMISSION_PERMISSION_MANAGE);
         Route::apiResource('users', 'UserController')->middleware('permission:' . Acl::PERMISSION_USER_MANAGE);
-        Route::apiResource('permissions', 'PermissionController')->middleware('permission:' . Acl::PERMISSION_PERMISSION_MANAGE);
+        Route::apiResource('permissions', 'PermissionController')->only(['index'])->middleware('permission:' . Acl::PERMISSION_PERMISSION_MANAGE);
 
         // Custom routes
         Route::put('users/{user}', 'UserController@update');
@@ -93,7 +93,7 @@ Route::get('/articles', function () {
             'content_short' => Faker::randomString(mt_rand(30, 50)),
             'status' => Faker::randomInArray(['deleted', 'published', 'draft']),
             'forecast' => mt_rand(100, 9999) / 100,
-            'image_uri' => 'https://via.placeholder.com/400x300',
+            'image_uri' => null, // tanpa placeholder eksternal (#16)
             'importance' => mt_rand(1, 3),
             'pageviews' => mt_rand(10000, 999999),
             'reviewer' => Faker::randomString(mt_rand(5, 10)),
@@ -119,7 +119,7 @@ Route::get('articles/{id}', function ($id) {
         'content_short' => Faker::randomString(mt_rand(30, 50)),
         'status' => Faker::randomInArray(['deleted', 'published', 'draft']),
         'forecast' => mt_rand(100, 9999) / 100,
-        'image_uri' => 'https://via.placeholder.com/400x300',
+        'image_uri' => null, // tanpa placeholder eksternal (#16)
         'importance' => mt_rand(1, 3),
         'pageviews' => mt_rand(10000, 999999),
         'reviewer' => Faker::randomString(mt_rand(5, 10)),
