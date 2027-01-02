@@ -79,7 +79,7 @@ class UsersTableSeeder extends Seeder
             $user = \App\Laravue\Models\User::create([
                 'name' => $fullName,
                 'email' => strtolower($name) . '@laravue.dev',
-                'password' => \Illuminate\Support\Facades\Hash::make('laravue'),
+                'password' => \Illuminate\Support\Facades\Hash::make(env('LARAVUE_DEMO_PASSWORD') ?: \Illuminate\Support\Str::random(24)),
             ]);
 
             $role = Role::findByName($roleName);

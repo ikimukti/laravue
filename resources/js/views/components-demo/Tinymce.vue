@@ -7,16 +7,20 @@
     <div>
       <tinymce v-model="content" :height="300" />
     </div>
-    <div class="editor-content" v-html="content" />
+    <div class="editor-content" v-html="sanitizedContent" />
   </div>
 </template>
 
 <script>
+import { sanitizeHtml } from '@/utils/sanitize';
 import Tinymce from '@/components/Tinymce';
 
 export default {
   name: 'TinymceDemo',
   components: { Tinymce },
+  computed: {
+    sanitizedContent() { return sanitizeHtml(this.content); },
+  },
   data() {
     return {
       content:

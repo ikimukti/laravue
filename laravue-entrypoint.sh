@@ -17,7 +17,12 @@ done
 MIGRATE_NOT_MIGRATED_STATUS=$(php artisan migrate:status | grep "not found" | wc -l)
 if [ $MIGRATE_NOT_MIGRATED_STATUS = "1" ];
 then
-  php artisan migrate --seed
+  # Auto-seed akun demo hanya opt-in eksplisit (issue #4).
+  if [ "${LARAVUE_AUTO_SEED:-false}" = "true" ]; then
+    php artisan migrate --seed
+  else
+    php artisan migrate
+  fi
 fi
 
 npm install && npm run production

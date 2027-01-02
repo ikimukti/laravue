@@ -42,11 +42,12 @@
     <el-button style="margin-top:80px;" type="primary" icon="el-icon-document" @click="getHtml">
       Get HTML
     </el-button>
-    <div v-html="html" />
+    <div v-html="sanitizedHtml" />
   </div>
 </template>
 
 <script>
+import { sanitizeHtml } from '@/utils/sanitize';
 import MarkdownEditor from '@/components/MarkdownEditor';
 
 const content = `
@@ -73,6 +74,7 @@ export default {
     };
   },
   computed: {
+    sanitizedHtml() { return sanitizeHtml(this.html); },
     language() {
       return this.languageTypeList[this.$store.getters.language];
     },

@@ -20,6 +20,8 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Validator;
 
 /**
@@ -41,9 +43,9 @@ class UserController extends BaseController
     {
         $searchParams = $request->all();
         $userQuery = User::query();
-        $limit = Arr::get($searchParams, 'limit', static::ITEM_PER_PAGE);
+        $limit = min(100, max(1, (int) Arr::get($searchParams, 'limit', static::ITEM_PER_PAGE)));
         $role = Arr::get($searchParams, 'role', '');
-        $keyword = Arr::get($searchParams, 'keyword', '');
+        $keyword = addcslashes((string) Arr::get($searchParams, 'keyword', ''), '%_\\');
 
         if (!empty($role)) {
             $userQuery->whereHas('roles', function($q) use ($role) { $q->where('name', $role); });
@@ -72,26 +74,31 @@ class UserController extends BaseController
             array_merge(
                 $this->getValidationRules(),
                 [
-                    'password' => ['required', 'min:6'],
+                    'password' => ['required', 'min:8'],
                     'confirmPassword' => 'same:password',
                 ]
             )
         );
-
         if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 403);
-        } else {
-            $params = $request->all();
-            $user = User::create([
-                'name' => $params['name'],
-                'email' => $params['email'],
-                'password' => Hash::make($params['password']),
-            ]);
-            $role = Role::findByName($params['role']);
-            $user->syncRoles($role);
-
-            return new UserResource($user);
+            return response()->json(['errors' => $validator->errors()], 422);
         }
+
+        // Kontrak role tunggal/plural disamakan + tervalidasi exists,
+        // create+syncRoles dalam transaksi: tidak ada user yatim (#12).
+        $roleNames = $this->requestedRoleNames($request);
+        if ($roleNames === []) {
+            return response()->json(['errors' => ['roles' => ['Role wajib dipilih']]], 422);
+        }
+        $user = DB::transaction(function () use ($request, $roleNames) {
+            $user = User::create([
+                'name' => $request->get('name'),
+                'email' => $request->get('email'),
+                'password' => Hash::make($request->get('password')),
+            ]);
+            $user->syncRoles($roleNames);
+            return $user;
+        });
+        return new UserResource($user);
     }
 
     /**
@@ -114,36 +121,68 @@ class UserController extends BaseController
      */
     public function update(Request $request, User $user)
     {
-        if ($user === null) {
-            return response()->json(['error' => 'User not found'], 404);
-        }
-        if ($user->isAdmin()) {
+        $currentUser = Auth::user();
+        $isSelf = $currentUser && $currentUser->id === $user->id;
+        $canManage = $currentUser
+            && ($currentUser->isAdmin() || $currentUser->hasPermission(\App\Laravue\Acl::PERMISSION_USER_MANAGE));
+        // Admin hanya boleh diubah dirinya sendiri; orang lain tidak (#6).
+        if ($user->isAdmin() && !$isSelf) {
             return response()->json(['error' => 'Admin can not be modified'], 403);
         }
-
-        $currentUser = Auth::user();
-        if (!$currentUser->isAdmin()
-            && $currentUser->id !== $user->id
-            && !$currentUser->hasPermission(\App\Laravue\Acl::PERMISSION_USER_MANAGE)
-        ) {
+        if (!$isSelf && !$canManage) {
             return response()->json(['error' => 'Permission denied'], 403);
         }
 
-        $validator = Validator::make($request->all(), $this->getValidationRules(false));
+        $validator = Validator::make($request->all(), array_merge(
+            $this->getValidationRules(false),
+            [
+                'password' => ['nullable', 'min:8', 'confirmed'],
+                'current_password' => ['nullable', 'string'],
+            ]
+        ));
         if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 403);
-        } else {
-            $email = $request->get('email');
-            $found = User::where('email', $email)->first();
-            if ($found && $found->id !== $user->id) {
-                return response()->json(['error' => 'Email has been taken'], 403);
-            }
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+        $email = $request->get('email');
+        $found = User::where('email', $email)->first();
+        if ($found && $found->id !== $user->id) {
+            return response()->json(['errors' => ['email' => ['Email has been taken']]], 422);
+        }
 
+        $passwordChanges = $request->filled('password');
+        if ($passwordChanges && $isSelf
+            && !Hash::check((string) $request->get('current_password'), $user->password)) {
+            return response()->json(
+                ['errors' => ['current_password' => ['Password saat ini wajib benar untuk mengganti password.']]],
+                422
+            );
+        }
+
+        // Role hanya berubah oleh pemegang manage user, bukan diri
+        // sendiri, dan benar-benar disimpan (issue #12).
+        $roleNames = null;
+        if ($request->has('roles') || $request->has('role')) {
+            if (!$canManage || $isSelf) {
+                return response()->json(['error' => 'Permission denied'], 403);
+            }
+            $roleNames = $this->requestedRoleNames($request);
+        }
+
+        DB::transaction(function () use ($user, $request, $email, $passwordChanges, $roleNames) {
             $user->name = $request->get('name');
             $user->email = $email;
+            if ($passwordChanges) {
+                $user->password = Hash::make($request->get('password'));
+            }
             $user->save();
-            return new UserResource($user);
+            if ($roleNames !== null) {
+                $user->syncRoles($roleNames);
+            }
+        });
+        if ($passwordChanges) {
+            $user->tokens()->delete();
         }
+        return new UserResource($user->fresh());
     }
 
     /**
@@ -189,22 +228,36 @@ class UserController extends BaseController
         if ($user->isAdmin()) {
             return response()->json(['error' => 'Ehhh! Can not delete admin user'], 403);
         }
-
-        try {
-            $user->delete();
-        } catch (\Exception $ex) {
-            return response()->json(['error' => $ex->getMessage()], 403);
+        $currentUser = Auth::user();
+        if ($currentUser && $currentUser->id === $user->id) {
+            return response()->json(['error' => 'Tidak boleh menghapus akun sendiri'], 422);
+        }
+        // Manajer izin terakhir tidak boleh dihapus (issue #15).
+        foreach ([\App\Laravue\Acl::PERMISSION_USER_MANAGE, \App\Laravue\Acl::PERMISSION_PERMISSION_MANAGE] as $permission) {
+            try {
+                if ($user->hasPermissionTo($permission)
+                    && User::permission($permission)->count() <= 1) {
+                    return response()->json(['error' => 'Tidak boleh menghapus pemegang izin terakhir'], 422);
+                }
+            } catch (\Spatie\Permission\Exceptions\PermissionDoesNotExist $e) {
+                // Permission belum di-seed; lanjut.
+            }
         }
 
+        try {
+            DB::transaction(function () use ($user) {
+                $user->tokens()->delete();
+                $user->syncRoles([]);
+                $user->syncPermissions([]);
+                $user->delete();
+            });
+        } catch (\Exception $ex) {
+            Log::error('user.destroy.failed', ['user_id' => $user->id, 'error' => $ex->getMessage()]);
+            return response()->json(['error' => 'Gagal menghapus user'], 500);
+        }
         return response()->json(null, 204);
     }
 
-    /**
-     * Get permissions from role
-     *
-     * @param User $user
-     * @return array|\Illuminate\Http\Resources\Json\AnonymousResourceCollection
-     */
     public function permissions(User $user)
     {
         try {
@@ -213,8 +266,19 @@ class UserController extends BaseController
                 'role' => PermissionResource::collection($user->getPermissionsViaRoles()),
             ]);
         } catch (\Exception $ex) {
-            response()->json(['error' => $ex->getMessage()], 403);
+            Log::error('user.permissions.failed', ['user_id' => $user->id, 'error' => $ex->getMessage()]);
+            return response()->json(['error' => 'Gagal membaca permission user'], 500);
         }
+    }
+
+    /** Nama role dari `roles` (array) atau `role` (tunggal), tervalidasi. */
+    private function requestedRoleNames(Request $request): array
+    {
+        $names = $request->get('roles');
+        if (!is_array($names) || $names === []) {
+            $names = array_filter([$request->get('role')]);
+        }
+        return array_values(array_unique($names));
     }
 
     /**
@@ -226,10 +290,9 @@ class UserController extends BaseController
         return [
             'name' => 'required',
             'email' => $isNew ? 'required|email|unique:users' : 'required|email',
-            'roles' => [
-                'required',
-                'array'
-            ],
+            'roles' => ['nullable', 'array'],
+            'roles.*' => ['string', 'exists:roles,name'],
+            'role' => ['nullable', 'string', 'exists:roles,name'],
         ];
     }
 }

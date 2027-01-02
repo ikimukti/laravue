@@ -16,30 +16,36 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
+        // Tanpa password default publik (issue #4): dari env, atau acak
+        // yang ditampilkan sekali di output seeder lokal.
+        $demoPassword = env('LARAVUE_DEMO_PASSWORD') ?: \Illuminate\Support\Str::random(24);
+        if (!env('LARAVUE_DEMO_PASSWORD') && $this->command) {
+            $this->command->warn('Password akun demo hasil seed (simpan sekarang): ' . $demoPassword);
+        }
         $admin = User::create([
             'name' => 'Admin',
             'email' => 'admin@laravue.dev',
-            'password' => Hash::make('laravue'),
+            'password' => Hash::make($demoPassword),
         ]);
         $manager = User::create([
             'name' => 'Manager',
             'email' => 'manager@laravue.dev',
-            'password' => Hash::make('laravue'),
+            'password' => Hash::make($demoPassword),
         ]);
         $editor = User::create([
             'name' => 'Editor',
             'email' => 'editor@laravue.dev',
-            'password' => Hash::make('laravue'),
+            'password' => Hash::make($demoPassword),
         ]);
         $user = User::create([
             'name' => 'User',
             'email' => 'user@laravue.dev',
-            'password' => Hash::make('laravue'),
+            'password' => Hash::make($demoPassword),
         ]);
         $visitor = User::create([
             'name' => 'Visitor',
             'email' => 'visitor@laravue.dev',
-            'password' => Hash::make('laravue'),
+            'password' => Hash::make($demoPassword),
         ]);
 
         $adminRole = Role::findByName(\App\Laravue\Acl::ROLE_ADMIN);

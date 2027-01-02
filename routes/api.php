@@ -19,7 +19,7 @@ use \App\Laravue\Acl;
 */
 
 Route::namespace('Api')->group(function() {
-    Route::post('auth/login', 'AuthController@login');
+    Route::post('auth/login', 'AuthController@login')->middleware('throttle:5,1');
     Route::group(['middleware' => 'auth:sanctum'], function () {
         // Auth routes
         Route::get('auth/user', 'AuthController@user');
@@ -42,7 +42,8 @@ Route::namespace('Api')->group(function() {
     });
 });
 
-// Fake APIs
+// Fake APIs demo: di balik auth, bukan publik (issue #7).
+Route::middleware('auth:sanctum')->group(function () {
 Route::get('/table/list', function () {
     $rowsNumber = mt_rand(20, 30);
     $data = [];
@@ -146,4 +147,5 @@ Route::get('articles/{id}/pageviews', function ($id) {
     }
 
     return response()->json(new JsonResponse(['pvData' => $data]));
+});
 });

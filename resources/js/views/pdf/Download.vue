@@ -16,12 +16,16 @@
         href="https://medium.com/the-vue-point/plans-for-the-next-iteration-of-vue-js-777ffea6fabf"
       >medium</a>
     </div>
-    <div ref="content" class="node-article-content" v-html="article.content" />
+    <div ref="content" class="node-article-content" v-html="sanitizedContent" />
   </div>
 </template>
 
 <script>
+import { sanitizeHtml } from '@/utils/sanitize';
 export default {
+  computed: {
+    sanitizedContent() { return sanitizeHtml(this.article ? this.article.content : ''); },
+  },
   data() {
     return {
       article: '',

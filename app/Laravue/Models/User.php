@@ -78,12 +78,12 @@ class User extends Authenticatable
      */
     public function hasPermission($permission): bool
     {
-        foreach ($this->roles as $role) {
-            if (in_array($permission, $role->permissions->pluck('name')->toArray())) {
-                return true;
-            }
+        // Satu sumber kebenaran Spatie: direct permission + via role (#13).
+        try {
+            return $this->hasPermissionTo($permission);
+        } catch (\Spatie\Permission\Exceptions\PermissionDoesNotExist $e) {
+            return false;
         }
-        return false;
     }
 
     /**
